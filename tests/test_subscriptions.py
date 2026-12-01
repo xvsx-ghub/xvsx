@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from shelfa_group import api, db, subscription_db, subscriptions, subscriptions_api
-from shelfa_group.store_clients import StoreVerificationError, VerifiedPurchase
+from shelfa_group.store_clients import AppleAppStoreClient, StoreVerificationError, VerifiedPurchase
 
 
 class FakeGoogle:
@@ -276,6 +276,75 @@ def test_apple_purchase_and_invalid_transaction(client):
     )
     assert invalid.status_code == 400
 
+
+
+def test_apple_restore_uses_current_plan_from_the_verified_subscription(client, monkeypatch):
+    test_client, google, _ = client
+    register(test_client)
+    now = int(time.time())
+    limited = "com.xvsx.shelf.limited.monthly"
+    premium = "com.xvsx.shelf.premium.monthly"
+    signed_transactions = {
+        "signed-original": {
+            "bundleId": "com.shelfa",
+            "productId": limited,
+            "transactionId": "100",
+            "originalTransactionId": "100",
+            "purchaseDate": now - 120,
+            "expiresDate": now - 60,
+        },
+        "signed-upgrade": {
+            "bundleId": "com.shelfa",
+            "productId": premium,
+            "transactionId": "101",
+            "originalTransactionId": "100",
+            "purchaseDate": now - 60,
+            "expiresDate": now + 3600,
+        },
+    }
+
+    class FakeAppleStatusAPI:
+        def get_all_subscription_statuses(self, original_transaction_id):
+            assert original_transaction_id == "100"
+            return {
+                "data": [
+                    {"lastTransactions": [{
+                        "originalTransactionId": "200",
+                        "signedTransactionInfo": "unrelated",
+                        "status": 1,
+                    }]},
+                    {"lastTransactions": [{
+                        "originalTransactionId": "100",
+                        "signedTransactionInfo": "signed-upgrade",
+                        "status": 1,
+                    }]},
+                ],
+            }
+
+    apple = AppleAppStoreClient(b"", "", "", "com.shelfa", None, [], True)
+    monkeypatch.setattr(
+        apple, "_verify_transaction",
+        lambda transaction, environment=None: (signed_transactions[transaction], "Sandbox"),
+    )
+    monkeypatch.setattr(apple, "_api_client", lambda environment: FakeAppleStatusAPI())
+    subscriptions.set_store_clients(apple=apple, google=google)
+    body = {
+        "platform": "APPLE",
+        "productId": limited,
+        "user_nickname": "payer",
+        "device_id": "device-1",
+        "transactionId": "100",
+        "signedTransactionInfo": "signed-original",
+    }
+
+    wrong_product = test_client.post("/api/subscriptions/verify", json={**body, "productId": premium})
+    assert wrong_product.json() == {"detail": "Incorrect product identifier"}
+    wrong_transaction = test_client.post("/api/subscriptions/verify", json={**body, "transactionId": "101"})
+    assert wrong_transaction.json() == {"detail": "Incorrect transaction identifier"}
+
+    restored = test_client.post("/api/subscriptions/verify", json=body)
+    assert restored.status_code == 200
+    assert restored.json()["effectivePlan"] == "PREMIUM"
 
 def test_purchase_cannot_be_claimed_by_another_account(client):
     test_client, google, _ = client

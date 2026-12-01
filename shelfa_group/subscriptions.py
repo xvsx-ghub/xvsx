@@ -91,9 +91,8 @@ def verify_for_user(user_id: int, platform: str, product_id: str, purchase_token
             signed_transaction or "",
             product_id,
         )
-        _check_product(product_id, verified)
-        if transaction_id and verified.transaction_id and transaction_id != verified.transaction_id:
-            raise StoreVerificationError("Incorrect transaction identifier")
+        # The client checks the submitted IDs against the signed transaction.
+        # The verified status can come from a newer transaction in that subscription.
         result = subscription_db.apply_store_subscription(
             user_id,
             verified.as_dict(),

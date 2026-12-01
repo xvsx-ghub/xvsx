@@ -235,38 +235,39 @@ class AppleAppStoreClient:
     def subscription_status(self, transaction_id: str, signed_transaction: str, expected_product_id: str | None = None) -> VerifiedPurchase:
         """Prefer the App Store Server API status, and fall back to the verified transaction."""
         verified = self.verify_signed_transaction(signed_transaction, expected_product_id)
+        if transaction_id and transaction_id != verified.transaction_id:
+            raise StoreVerificationError("Incorrect transaction identifier")
+        if not verified.original_transaction_id:
+            return verified
         try:
-            status_payload = self._api_status(transaction_id or verified.transaction_id or "", verified.environment)
+            status_payload = self._api_status(verified.original_transaction_id, verified.environment)
         except StoreVerificationError:
             raise
         except Exception:
             return verified
-        if status_payload is None:
-            return verified
-        return status_payload
+        return status_payload if status_payload is not None else verified
 
-    def _api_status(self, transaction_id: str, environment: str) -> VerifiedPurchase | None:
-        if not transaction_id:
-            return None
+    def _api_status(self, original_transaction_id: str, environment: str) -> VerifiedPurchase | None:
         client = self._api_client(environment)
-        response = client.get_all_subscription_statuses(transaction_id)
-        groups = _value(response, "data") or []
-        selected = None
-        selected_status = None
-        for group in groups:
-            for item in _value(group, "lastTransactions") or []:
-                signed = _value(item, "signedTransactionInfo")
-                if not signed:
-                    continue
-                decoded, _environment = self._verify_transaction(signed, environment)
-                if str(_value(decoded, "transactionId") or "") == transaction_id or selected is None:
-                    selected = (decoded, signed, _value(item, "signedRenewalInfo"), item)
-                    selected_status = _value(item, "status")
-                    if str(_value(decoded, "transactionId") or "") == transaction_id:
-                        break
+        response = client.get_all_subscription_statuses(original_transaction_id)
+        selected = next(
+            (
+                item
+                for group in _value(response, "data") or []
+                for item in _value(group, "lastTransactions") or []
+                if _value(item, "originalTransactionId") == original_transaction_id
+            ),
+            None,
+        )
         if selected is None:
             return None
-        decoded, signed, renewal_signed, _item = selected
+        signed = _value(selected, "signedTransactionInfo")
+        if not signed:
+            return None
+        decoded, _ = self._verify_transaction(signed, environment)
+        if _value(decoded, "originalTransactionId") != original_transaction_id:
+            raise StoreVerificationError("Incorrect original transaction identifier")
+        renewal_signed = _value(selected, "signedRenewalInfo")
         renewal = self._verify_renewal(renewal_signed, environment) if renewal_signed else None
         auto_renew_value = _value(renewal, "autoRenewStatus")
         auto_renew = str(getattr(auto_renew_value, "value", auto_renew_value)) in {"1", "True", "true"}
@@ -274,7 +275,7 @@ class AppleAppStoreClient:
         grace = parse_time(_value(renewal, "gracePeriodExpiresDate")) if renewal else None
         revocation = parse_time(_value(decoded, "revocationDate"))
         timestamp = int(datetime.now(timezone.utc).timestamp())
-        status = _apple_status(selected_status, revocation, grace or expiration, auto_renew, timestamp)
+        status = _apple_status(_value(selected, "status"), revocation, grace or expiration, auto_renew, timestamp)
         if status == "GRACE_PERIOD" and grace:
             expiration = grace
         product_id = str(_value(decoded, "productId") or "")
