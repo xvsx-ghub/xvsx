@@ -111,7 +111,8 @@ def test_products_use_configured_limits_and_do_not_include_prices(client):
     assert plans["LIMITED"]["contactsLimit"] == 50
     assert plans["LIMITED"]["messagesLimit"] == 500
     assert plans["LIMITED"]["androidProductId"] == "shelfa_limited"
-    assert plans["LIMITED"]["iosProductId"] == "com.shelfa.limited.monthly"
+    assert plans["LIMITED"]["iosProductId"] == "com.xvsx.shelf.limited.monthly"
+    assert plans["PREMIUM"]["iosProductId"] == "com.xvsx.shelf.premium.monthly"
     assert plans["PREMIUM"]["contactsLimit"] is None
     assert plans["PREMIUM"]["messagesLimit"] is None
     assert "price" not in response.text
@@ -243,7 +244,7 @@ def test_apple_purchase_and_invalid_transaction(client):
     register(test_client)
     apple.transactions["signed-premium"] = purchase(
         platform="APPLE",
-        product_id="com.shelfa.premium.monthly",
+        product_id="com.xvsx.shelf.premium.monthly",
         purchase_token=None,
         transaction_id="2000001",
         original_transaction_id="2000001",
@@ -252,7 +253,7 @@ def test_apple_purchase_and_invalid_transaction(client):
         "/api/subscriptions/verify",
         json={
             "platform": "APPLE",
-            "productId": "com.shelfa.premium.monthly",
+            "productId": "com.xvsx.shelf.premium.monthly",
             "user_nickname": "payer",
             "device_id": "device-1",
             "transactionId": "2000001",
@@ -266,7 +267,7 @@ def test_apple_purchase_and_invalid_transaction(client):
         "/api/subscriptions/verify",
         json={
             "platform": "APPLE",
-            "productId": "com.shelfa.premium.monthly",
+            "productId": "com.xvsx.shelf.premium.monthly",
             "user_nickname": "payer",
             "device_id": "device-1",
             "transactionId": "2000001",
@@ -463,7 +464,7 @@ def test_apple_notification_and_duplicate(client):
     register(test_client)
     original = purchase(
         platform="APPLE",
-        product_id="com.shelfa.limited.monthly",
+        product_id="com.xvsx.shelf.limited.monthly",
         account_plan="limited",
         purchase_token=None,
         transaction_id="300",
@@ -474,7 +475,7 @@ def test_apple_notification_and_duplicate(client):
         "/api/subscriptions/verify",
         json={
             "platform": "APPLE",
-            "productId": "com.shelfa.limited.monthly",
+            "productId": "com.xvsx.shelf.limited.monthly",
             "user_nickname": "payer",
             "device_id": "device-1",
             "transactionId": "300",
@@ -483,7 +484,7 @@ def test_apple_notification_and_duplicate(client):
     ).status_code == 200
     renewed = purchase(
         platform="APPLE",
-        product_id="com.shelfa.limited.monthly",
+        product_id="com.xvsx.shelf.limited.monthly",
         account_plan="limited",
         purchase_token=None,
         transaction_id="301",

@@ -10,8 +10,8 @@ def product_ids() -> dict[str, str]:
         "android_limited": os.environ.get("SHELFA_ANDROID_LIMITED_PRODUCT_ID", "shelfa_limited"),
         "android_premium": os.environ.get("SHELFA_ANDROID_PREMIUM_PRODUCT_ID", "shelfa_premium"),
         "android_base_plan": os.environ.get("SHELFA_ANDROID_BASE_PLAN_ID", "monthly"),
-        "ios_limited": os.environ.get("SHELFA_IOS_LIMITED_PRODUCT_ID", "com.shelfa.limited.monthly"),
-        "ios_premium": os.environ.get("SHELFA_IOS_PREMIUM_PRODUCT_ID", "com.shelfa.premium.monthly"),
+        "ios_limited": os.environ.get("SHELFA_IOS_LIMITED_PRODUCT_ID", "com.xvsx.shelf.limited.monthly"),
+        "ios_premium": os.environ.get("SHELFA_IOS_PREMIUM_PRODUCT_ID", "com.xvsx.shelf.premium.monthly"),
     }
 
 

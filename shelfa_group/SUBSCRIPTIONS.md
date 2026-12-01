@@ -1,7 +1,7 @@
 # Shelfa subscriptions
 
 The backend is the only component that can activate a paid account plan. Android
-uses Google Play Billing Library 7.1.1. iOS uses StoreKit 2. Prices, currencies,
+uses Google Play Billing Library 8.3.0. iOS uses StoreKit 2. Prices, currencies,
 and billing periods are read from the stores at runtime and are never hardcoded.
 
 A Shelfa account is the numeric `user.id`. Purchase requests also send the
@@ -30,8 +30,8 @@ stores before testing purchases.
 
 | Plan | Google Play product | Base plan | Apple product |
 | --- | --- | --- | --- |
-| Limited | `shelfa_limited` | `monthly` (`P1M`) | `com.shelfa.limited.monthly` |
-| Premium | `shelfa_premium` | `monthly` (`P1M`) | `com.shelfa.premium.monthly` |
+| Limited | `shelfa_limited` | `monthly` (`P1M`) | `com.xvsx.shelf.limited.monthly` |
+| Premium | `shelfa_premium` | `monthly` (`P1M`) | `com.xvsx.shelf.premium.monthly` |
 
 Apple subscription group: Shelfa Account Plans. Premium is level 1. Limited is
 level 2. Both products are monthly auto-renewable subscriptions.
@@ -89,8 +89,8 @@ Apple:
 - `SHELFA_APPLE_ISSUER_ID` — App Store Connect issuer id.
 - `SHELFA_APPLE_KEY_ID` — the In-App Purchase key id.
 - `SHELFA_APPLE_PRIVATE_KEY_PATH` — the `.p8` file. Keep it on the server only.
-- `SHELFA_APPLE_APP_APPLE_ID` — numeric App Store app id. Required for
-  production signature verification.
+- `SHELFA_APPLE_APP_APPLE_ID` — `6806546731`, Shelfa's numeric App Store
+  app id. Required for production signature verification.
 - `SHELFA_APPLE_ROOT_CERTIFICATES_DIR` — Apple root certificates (`.cer`,
   `.der`, or `.pem`) from Apple PKI.
 - `SHELFA_APPLE_ALLOW_SANDBOX` — `true` while App Review and sandbox testing
@@ -131,8 +131,8 @@ reports the purchase as not yet acknowledged.
 ## App Store Connect
 
 1. Create the subscription group Shelfa Account Plans.
-2. Create the monthly Limited subscription `com.shelfa.limited.monthly`.
-3. Create the monthly Premium subscription `com.shelfa.premium.monthly`.
+2. Create the monthly Limited subscription `com.xvsx.shelf.limited.monthly`.
+3. Create the monthly Premium subscription `com.xvsx.shelf.premium.monthly`.
 4. Set Premium to level 1 and Limited to level 2.
 5. Add prices. The app displays StoreKit's localized price.
 6. Add localizations for the subscription display name and description.
